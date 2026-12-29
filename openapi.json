@@ -1,0 +1,1108 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Uglo API",
+    "version": "0.3.1",
+    "description": "Uglo unifies 20 cloud storage services behind one API and MCP gateway. Use a Uglo API key (sk-...) or a scoped agent token (ag-...) with Bearer authentication. Connect cloud drives in the Uglo Dashboard before calling file operations. Some operations may require owner approval for governed agent tokens; retry with the returned approvalId after approval.",
+    "contact": {
+      "name": "Uglo",
+      "url": "https://uglohub.com",
+      "email": "support@uglohub.com"
+    },
+    "license": {
+      "name": "MIT",
+      "url": "https://github.com/abcamus/uglo-client/blob/main/LICENSE"
+    }
+  },
+  "servers": [
+    {
+      "url": "https://api.uglohub.com",
+      "description": "Uglo hosted gateway"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Drives",
+      "description": "Discover available and connected cloud drives"
+    },
+    {
+      "name": "Files",
+      "description": "Operate on files and folders in a connected drive"
+    },
+    {
+      "name": "Namespace",
+      "description": "Search and copy files across connected drives"
+    }
+  ],
+  "paths": {
+    "/api/drive-types": {
+      "get": {
+        "tags": [
+          "Drives"
+        ],
+        "operationId": "listDriveTypes",
+        "summary": "List available cloud drive types",
+        "description": "Returns the catalog of cloud storage service types, their auth type and availability.",
+        "responses": {
+          "200": {
+            "description": "Drive type catalog",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "drives": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/DriveType"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/drives": {
+      "get": {
+        "tags": [
+          "Drives"
+        ],
+        "operationId": "listConnectedDrives",
+        "summary": "List connected cloud drives",
+        "description": "Returns cloud storage instances connected by the authenticated Uglo account (scoped by agent policy when using an agent token).",
+        "responses": {
+          "200": {
+            "description": "Connected drive instances",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "drives": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/Drive"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/fs/{type}/list": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "operationId": "listCloudFiles",
+        "summary": "List files in a cloud drive",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DriveType"
+          },
+          {
+            "$ref": "#/components/parameters/DriveIdQuery"
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "/"
+            },
+            "description": "Folder path starting with /"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200,
+              "default": 50
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File list",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/fs/{type}/search": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "operationId": "searchCloudFiles",
+        "summary": "Search files in a cloud drive",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DriveType"
+          },
+          {
+            "$ref": "#/components/parameters/DriveIdQuery"
+          },
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "Search query"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100,
+              "default": 20
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileList"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/fs/{type}/read": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "operationId": "readCloudFile",
+        "summary": "Read a text file from a cloud drive",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DriveType"
+          },
+          {
+            "$ref": "#/components/parameters/DriveIdQuery"
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "File path starting with /"
+          },
+          {
+            "name": "maxLength",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000,
+              "default": 50000
+            },
+            "description": "Maximum bytes to read"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "content": {
+                      "type": "string"
+                    },
+                    "path": {
+                      "type": "string"
+                    },
+                    "size": {
+                      "type": "integer"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/fs/{type}/download": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "operationId": "getCloudDownloadUrl",
+        "summary": "Get a short-lived download URL for a file",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DriveType"
+          },
+          {
+            "$ref": "#/components/parameters/DriveIdQuery"
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Download URL",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "downloadUrl": {
+                      "type": "string"
+                    },
+                    "method": {
+                      "type": "string"
+                    },
+                    "headers": {
+                      "type": "object",
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/fs/{type}/metadata": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "operationId": "getCloudFileMetadata",
+        "summary": "Get file metadata",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DriveType"
+          },
+          {
+            "$ref": "#/components/parameters/DriveIdQuery"
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get file metadata",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/fs/{type}/quota": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "operationId": "getCloudQuota",
+        "summary": "Get cloud storage quota",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DriveType"
+          },
+          {
+            "$ref": "#/components/parameters/DriveIdQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get cloud storage quota",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/fs/{type}/account": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "operationId": "getCloudAccountInfo",
+        "summary": "Get cloud account information",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DriveType"
+          },
+          {
+            "$ref": "#/components/parameters/DriveIdQuery"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Get cloud account information",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/fs/{type}/folder": {
+      "post": {
+        "tags": [
+          "Files"
+        ],
+        "operationId": "createCloudFolder",
+        "summary": "Create a folder",
+        "description": "May require owner approval for governed agent tokens.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DriveType"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "driveId": {
+                    "type": "string"
+                  },
+                  "approvalId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/fs/{type}/copy": {
+      "post": {
+        "tags": [
+          "Files"
+        ],
+        "operationId": "copyCloudFile",
+        "summary": "Copy a file within a drive",
+        "description": "May require owner approval for governed agent tokens.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DriveType"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "fromPath",
+                  "toPath"
+                ],
+                "properties": {
+                  "fromPath": {
+                    "type": "string"
+                  },
+                  "toPath": {
+                    "type": "string"
+                  },
+                  "driveId": {
+                    "type": "string"
+                  },
+                  "approvalId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/fs/{type}/move": {
+      "post": {
+        "tags": [
+          "Files"
+        ],
+        "operationId": "moveCloudFile",
+        "summary": "Move a file within a drive",
+        "description": "May require owner approval for governed agent tokens.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DriveType"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "fromPath",
+                  "toPath"
+                ],
+                "properties": {
+                  "fromPath": {
+                    "type": "string"
+                  },
+                  "toPath": {
+                    "type": "string"
+                  },
+                  "driveId": {
+                    "type": "string"
+                  },
+                  "approvalId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/fs/{type}/rename": {
+      "post": {
+        "tags": [
+          "Files"
+        ],
+        "operationId": "renameCloudFile",
+        "summary": "Rename a file or folder",
+        "description": "May require owner approval for governed agent tokens.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DriveType"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "path",
+                  "newName"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "newName": {
+                    "type": "string"
+                  },
+                  "driveId": {
+                    "type": "string"
+                  },
+                  "approvalId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/fs/{type}/delete": {
+      "post": {
+        "tags": [
+          "Files"
+        ],
+        "operationId": "deleteCloudFile",
+        "summary": "Delete a file or folder",
+        "description": "Destructive operation. Requires owner approval when using a governed agent policy that requires it.",
+        "parameters": [
+          {
+            "$ref": "#/components/parameters/DriveType"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "path"
+                ],
+                "properties": {
+                  "path": {
+                    "type": "string"
+                  },
+                  "driveId": {
+                    "type": "string"
+                  },
+                  "approvalId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Success"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    },
+    "/api/namespace/search": {
+      "get": {
+        "tags": [
+          "Namespace"
+        ],
+        "operationId": "searchAllCloudFiles",
+        "summary": "Search across all connected cloud drives",
+        "parameters": [
+          {
+            "name": "query",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 50,
+              "default": 20
+            }
+          },
+          {
+            "name": "offset",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Cross-drive search results",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "results": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/NamespaceResult"
+                      }
+                    },
+                    "total": {
+                      "type": "integer"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/namespace/read": {
+      "get": {
+        "tags": [
+          "Namespace"
+        ],
+        "operationId": "readAllCloudFile",
+        "summary": "Read a file by Uglo namespace URI",
+        "parameters": [
+          {
+            "name": "uri",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "uglo://<driveId>/<path>"
+          },
+          {
+            "name": "maxLength",
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 1000000
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "File content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "content": {
+                      "type": "string"
+                    },
+                    "traceId": {
+                      "type": "string"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/api/namespace/copy": {
+      "post": {
+        "tags": [
+          "Namespace"
+        ],
+        "operationId": "copyCloudFileAcrossDrives",
+        "summary": "Copy a file between cloud drives",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "source": {
+                    "$ref": "#/components/schemas/NamespaceTarget"
+                  },
+                  "sourceUri": {
+                    "type": "string"
+                  },
+                  "target": {
+                    "$ref": "#/components/schemas/NamespaceTarget"
+                  },
+                  "targetUri": {
+                    "type": "string"
+                  },
+                  "overwrite": {
+                    "type": "boolean",
+                    "default": false
+                  },
+                  "approvalId": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "File copied",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Error"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "API key or agent token",
+        "description": "Use an Uglo API key (sk-...) or governed agent token (ag-...) as a Bearer token."
+      }
+    },
+    "parameters": {
+      "DriveType": {
+        "name": "type",
+        "in": "path",
+        "required": true,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Cloud drive type, for example google, onedrive, dropbox, box, baidu, aliyun, s3, webdav."
+      },
+      "DriveIdQuery": {
+        "name": "driveId",
+        "in": "query",
+        "required": false,
+        "schema": {
+          "type": "string"
+        },
+        "description": "Specific connected drive instance id; omit when the account has one instance of this type."
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Missing or invalid credentials",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Error": {
+        "description": "Error response",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          },
+          "code": {
+            "type": "string"
+          },
+          "retryable": {
+            "type": "boolean"
+          },
+          "details": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "DriveType": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "string"
+          },
+          "displayName": {
+            "type": "string"
+          },
+          "authType": {
+            "type": "string"
+          },
+          "live": {
+            "type": "boolean"
+          },
+          "capabilities": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "Drive": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "cloudType": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "authType": {
+            "type": "string"
+          },
+          "expiresAt": {
+            "type": "string",
+            "nullable": true
+          },
+          "connectedAt": {
+            "type": "string"
+          }
+        }
+      },
+      "FileItem": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string"
+          },
+          "isFolder": {
+            "type": "boolean"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "modified": {
+            "type": "string"
+          }
+        }
+      },
+      "FileList": {
+        "type": "object",
+        "properties": {
+          "files": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FileItem"
+            }
+          },
+          "pagination": {
+            "type": "object",
+            "additionalProperties": true
+          }
+        }
+      },
+      "NamespaceResult": {
+        "type": "object",
+        "properties": {
+          "driveId": {
+            "type": "string"
+          },
+          "uri": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "size": {
+            "type": "integer"
+          },
+          "modified": {
+            "type": "string"
+          }
+        }
+      },
+      "NamespaceTarget": {
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "properties": {
+          "driveId": {
+            "type": "string"
+          },
+          "cloudType": {
+            "type": "string"
+          },
+          "path": {
+            "type": "string"
+          }
+        }
+      }
+    }
+  }
+}
