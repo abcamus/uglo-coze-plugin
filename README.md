@@ -7,7 +7,7 @@ Importable OpenAPI schema for building the Uglo plugin in [Coze / 扣子](https:
 `openapi.json` (OpenAPI 3.0.3) defines these actions:
 
 - Drives: `listConnectedDrives`, `listDriveTypes`
-- Files: `listCloudFiles`, `searchCloudFiles`, `readCloudFile`, `getCloudDownloadUrl`, `getCloudFileMetadata`, `getCloudQuotaX`, `getCloudAccountInfo`, `createCloudFolder`, `copyCloudFile`, `moveCloudFile`, `renameCloudFile`, `deleteCloudFile`
+- Files: `listCloudFiles`, `searchCloudFiles`, `readCloudFile`, `getCloudDownloadUrl`, `getCloudFileMetadata`, `getCloudQuota`, `getCloudAccountInfo`, `createCloudFolder`, `copyCloudFile`, `moveCloudFile`, `renameCloudFile`, `deleteCloudFile`
 - Cross-drive: `searchAllCloudFiles`, `readAllCloudFile`, `copyCloudFileAcrossDrives`
 
 ## Import into Coze
